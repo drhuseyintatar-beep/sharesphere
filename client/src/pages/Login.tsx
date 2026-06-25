@@ -14,35 +14,64 @@ const LOGO = 'https://d2xsxph8kpxj0f.cloudfront.net/310519663773976674/J9Bqfvv4L
 
 export default function Login() {
   const [, setLocation] = useLocation();
-  const { login, loginAnonymous } = useApp();
-  const [email, setEmail] = useState('huseyintatar@example.com');
-  const [password, setPassword] = useState('demo1234');
+  const { login, register, loginAnonymous } = useApp();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<'login' | 'register'>('login');
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      toast.error('Lütfen tüm alanları doldurun');
-      return;
-    }
+    if (!email || !password) { toast.error('Lütfen tüm alanları doldurun'); return; }
     setLoading(true);
     try {
-      await login(email, password);
-      toast.success('Giriş başarılı! Hoş geldiniz 🎉');
-      setLocation('/dashboard');
-    } catch {
-      toast.error('Giriş başarısız. Lütfen tekrar deneyin.');
+      const ok = await login(email, password);
+      if (ok) {
+        toast.success('Giriş başarılı! Hoş geldiniz 🎉');
+        setLocation('/dashboard');
+      } else {
+        toast.error('E-posta veya şifre hatalı.');
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Giriş başarsız.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleAnonymous = () => {
-    loginAnonymous();
-    toast.success('Misafir olarak giriş yapıldı');
-    setLocation('/dashboard');
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password || !displayName) { toast.error('Lütfen tüm alanları doldurun'); return; }
+    if (password.length < 6) { toast.error('Şifre en az 6 karakter olmalı'); return; }
+    setLoading(true);
+    try {
+      const ok = await register(email, password, displayName);
+      if (ok) {
+        toast.success('Kayıt başarılı! Hoş geldiniz 🎉');
+        setLocation('/dashboard');
+      } else {
+        toast.error('Kayıt başarsız. Bu e-posta zaten kullanılıyor olabilir.');
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Kayıt başarsız.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAnonymous = async () => {
+    setLoading(true);
+    try {
+      await loginAnonymous();
+      toast.success('Misafir olarak giriş yapıldı');
+      setLocation('/dashboard');
+    } catch {
+      toast.error('Misafir girişi başarsız.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -129,7 +158,7 @@ export default function Login() {
               ))}
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={tab === 'login' ? handleLogin : handleRegister} className="space-y-4">
               <div className="space-y-2">
                 <Label className="text-white/80 text-sm font-medium">E-posta</Label>
                 <div className="relative">
@@ -165,6 +194,18 @@ export default function Login() {
                 </div>
               </div>
 
+              {tab === 'register' && (
+                <div className="space-y-2">
+                  <Label className="text-white/80 text-sm font-medium">Ad Soyad</Label>
+                  <Input
+                    type="text"
+                    value={displayName}
+                    onChange={e => setDisplayName(e.target.value)}
+                    placeholder="Dr. Ad Soyad"
+                    className="bg-white/5 border-white/10 text-white placeholder:text-white/30 focus:border-[oklch(0.65_0.22_230)]"
+                  />
+                </div>
+              )}
               {tab === 'login' && (
                 <div className="text-right">
                   <button type="button" className="text-xs text-[oklch(0.65_0.22_230)] hover:underline">

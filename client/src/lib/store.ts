@@ -207,8 +207,12 @@ export const MOCK_EVENTS: Event[] = [
   },
 ];
 
-export function formatTime(isoString: string): string {
-  const date = new Date(isoString);
+export function formatTime(isoString: string | { seconds: number; nanoseconds: number } | null | undefined): string {
+  if (!isoString) return 'Az önce';
+  // Handle Firestore Timestamp object
+  const date = typeof isoString === 'object' && 'seconds' in isoString
+    ? new Date(isoString.seconds * 1000)
+    : new Date(isoString as string);
   const now = new Date();
   const diff = now.getTime() - date.getTime();
   const minutes = Math.floor(diff / 60000);
@@ -221,7 +225,10 @@ export function formatTime(isoString: string): string {
   return date.toLocaleDateString('tr-TR');
 }
 
-export function formatTimeShort(isoString: string): string {
-  const date = new Date(isoString);
+export function formatTimeShort(isoString: string | { seconds: number; nanoseconds: number } | null | undefined): string {
+  if (!isoString) return '--:--';
+  const date = typeof isoString === 'object' && 'seconds' in isoString
+    ? new Date(isoString.seconds * 1000)
+    : new Date(isoString as string);
   return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 }

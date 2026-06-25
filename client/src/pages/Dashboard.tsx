@@ -29,10 +29,10 @@ export default function Dashboard() {
     e.preventDefault();
     if (!newName.trim()) { toast.error('Etkinlik adı gerekli'); return; }
     setCreating(true);
-    await new Promise(r => setTimeout(r, 600));
-    const ev = createEvent(newName, newDesc, newLoc);
-    setSelectedEventId(ev.event_id);
-    toast.success(`"${newName}" etkinliği oluşturuldu! 🎉`);
+    const ev = await createEvent(newName, newDesc, newLoc);
+    if (ev) {
+      setSelectedEventId(ev.event_id);
+    }
     setCreateOpen(false);
     setNewName(''); setNewDesc(''); setNewLoc('');
     setCreating(false);

@@ -18,26 +18,33 @@ import { useEffect } from "react";
 
 // Auth guard: redirect to login if not authenticated
 function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { isLoggedIn, loginAnonymous } = useApp();
-  const [location, setLocation] = useLocation();
+  const { isLoggedIn, isLoading } = useApp();
+  const [, setLocation] = useLocation();
 
   useEffect(() => {
-    // Auto demo login for direct URL access
-    if (!isLoggedIn && location !== '/') {
-      loginAnonymous();
+    // After loading completes, redirect to login if not logged in
+    // NOTE: setLocation intentionally excluded from deps to avoid wouter instability
+    if (!isLoading && !isLoggedIn) {
+      setLocation('/');
     }
-  }, [isLoggedIn, location, setLocation, loginAnonymous]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, isLoggedIn]);
 
-  if (!isLoggedIn) {
+  // Show spinner only while Firebase is initializing (max 3s)
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'linear-gradient(135deg, oklch(0.10 0.025 265) 0%, oklch(0.08 0.03 280) 50%, oklch(0.10 0.02 255) 100%)' }}>
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-2 border-[oklch(0.65_0.22_230/0.4)] border-t-[oklch(0.65_0.22_230)] rounded-full animate-spin" />
-          <p className="text-white/50 text-sm" style={{ fontFamily: 'Space Grotesk' }}>Yükleniyor...</p>
+          <p className="text-white/50 text-sm" style={{ fontFamily: 'Space Grotesk' }}>Firebase'e bağlanıyor...</p>
         </div>
       </div>
     );
   }
+
+  // Not logged in → redirect handled by useEffect above
+  if (!isLoggedIn) return null;
+
   return <>{children}</>;
 }
 
