@@ -1,39 +1,95 @@
+// ShareSphere — Main App Router
+// Design: Deep Space Gradient + Glassmorphism + Space Grotesk
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
+import { AppProvider, useApp } from "./contexts/AppContext";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import Gallery from "./pages/Gallery";
+import Chat from "./pages/Chat";
+import QRPage from "./pages/QRPage";
+import AIPage from "./pages/AIPage";
+import Settings from "./pages/Settings";
+import { useEffect } from "react";
 
+// Auth guard: redirect to login if not authenticated
+function AuthGuard({ children }: { children: React.ReactNode }) {
+  const { isLoggedIn, loginAnonymous } = useApp();
+  const [location, setLocation] = useLocation();
+
+  useEffect(() => {
+    // Auto demo login for direct URL access
+    if (!isLoggedIn && location !== '/') {
+      loginAnonymous();
+    }
+  }, [isLoggedIn, location, setLocation, loginAnonymous]);
+
+  if (!isLoggedIn) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: 'linear-gradient(135deg, oklch(0.10 0.025 265) 0%, oklch(0.08 0.03 280) 50%, oklch(0.10 0.02 255) 100%)' }}>
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-[oklch(0.65_0.22_230/0.4)] border-t-[oklch(0.65_0.22_230)] rounded-full animate-spin" />
+          <p className="text-white/50 text-sm" style={{ fontFamily: 'Space Grotesk' }}>Yükleniyor...</p>
+        </div>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
 
 function Router() {
   return (
     <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
+      <Route path="/" component={Login} />
+      <Route path="/dashboard">
+        <AuthGuard><Dashboard /></AuthGuard>
+      </Route>
+      <Route path="/gallery">
+        <AuthGuard><Gallery /></AuthGuard>
+      </Route>
+      <Route path="/chat">
+        <AuthGuard><Chat /></AuthGuard>
+      </Route>
+      <Route path="/qr">
+        <AuthGuard><QRPage /></AuthGuard>
+      </Route>
+      <Route path="/ai">
+        <AuthGuard><AIPage /></AuthGuard>
+      </Route>
+      <Route path="/settings">
+        <AuthGuard><Settings /></AuthGuard>
+      </Route>
+      <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
+      <ThemeProvider defaultTheme="dark">
+        <AppProvider>
+          <TooltipProvider>
+            <Toaster
+              position="top-center"
+              toastOptions={{
+                style: {
+                  background: 'oklch(0.14 0.02 265 / 0.95)',
+                  border: '1px solid oklch(1 0 0 / 0.12)',
+                  color: 'oklch(0.95 0.005 220)',
+                  backdropFilter: 'blur(20px)',
+                  fontFamily: 'Space Grotesk, sans-serif',
+                },
+              }}
+            />
+            <Router />
+          </TooltipProvider>
+        </AppProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
